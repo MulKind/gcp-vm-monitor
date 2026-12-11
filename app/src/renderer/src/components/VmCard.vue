@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import type { VmConfig } from '@shared/types'
-import { state, healthCounts, visibleServices, openVm } from '../store'
+import { state, healthCounts, visibleServices, openVm, openTerminalTab } from '../store'
 import { CONN_COLOR, CONN_LABEL, fmtBytes, fmtDuration, fmtPct, fmtRate, pctColor, HEALTH_COLOR } from '../util'
 import { osIcon } from '../icons'
 import Sparkline from './Sparkline.vue'
@@ -40,6 +40,14 @@ const osI = computed(() => osIcon(info.value?.os))
         {{ CONN_LABEL[st?.state || 'disconnected'] }}
       </span>
       <div class="menu" @click.stop>
+        <button
+          class="ghost icon sm mono"
+          :disabled="vm.kind === 'demo'"
+          :title="vm.kind === 'demo' ? '演示虚拟机不支持 SSH 终端' : '打开 SSH 终端'"
+          @click="openTerminalTab(vm.id)"
+        >
+          &gt;_
+        </button>
         <button class="ghost icon sm" title="编辑" @click="emit('edit')">✎</button>
         <button class="ghost icon sm" title="删除" @click="emit('remove')">🗑</button>
       </div>

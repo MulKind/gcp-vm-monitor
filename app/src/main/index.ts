@@ -1,6 +1,7 @@
 import {
   app,
   BrowserWindow,
+  clipboard,
   dialog,
   ipcMain,
   Menu,
@@ -20,7 +21,17 @@ import { redactBilling, redactVm, store } from './store'
 import { buildSafeKeyFilename, isSafeHttpUrl } from './coreLogic'
 import { manager } from './manager'
 import { billingManager } from './gcpBilling'
-import type { AppSnapshot, CreditGrant, GcpBillingConfig, GeneratedKey, ServiceOverride, Settings, VmConfig } from '@shared/types'
+import { terminalManager } from './terminal'
+import type {
+  AppSnapshot,
+  CreditGrant,
+  GcpBillingConfig,
+  GeneratedKey,
+  ServiceOverride,
+  Settings,
+  TermOpenOptions,
+  VmConfig
+} from '@shared/types'
 
 let win: BrowserWindow | null = null
 let tray: Tray | null = null
@@ -376,6 +387,7 @@ function registerIpc(): void {
     return redacted
   })
   ipcMain.handle('vm:delete', (_e, id: string) => {
+    terminalManager.closeAllForVm(id)
     manager.deleteVm(id)
     updateTrayMenu()
   })
@@ -449,6 +461,34 @@ function registerIpc(): void {
     return undefined
   })
 
+  // ---------- Interactive SSH Terminal & Native Clipboard IPC ----------
+  ipcMain.handle('term:open', (e, vmId: string, opts?: TermOpenOptions) =>
+    terminalManager.open(vmId, e.sender.id, opts)
+  )
+  ipcMain.handle('term:close', (e, termId: string) => terminalManager.close(termId, e.sender.id))
+  ipcMain.on('term:input', (e, termId: string, data: string) => terminalManager.write(termId, e.sender.id, data))
+  ipcMain.on('term:resize', (e, termId: string, cols: number, rows: number) =>
+    terminalManager.resize(termId, e.sender.id, cols, rows)
+  )
+  ipcMain.on('term:ack', (e, termId: string, bytes: number) => terminalManager.ack(termId, e.sender.id, bytes))
+
+  ipcMain.handle('clipboard:read', () => clipboard.readText())
+  ipcMain.handle('clipboard:write', (_e, text: string) => {
+    if (typeof text === 'string') clipboard.writeText(text)
+  })
+
+  terminalManager.on('data', (ownerId: number, termId: string, chunk: Uint8Array) => {
+    if (win && !win.isDestroyed() && win.webContents.id === ownerId) {
+      win.webContents.send('term:data', termId, chunk)
+    }
+  })
+  terminalManager.on('exit', (ownerId: number, payload: unknown) => {
+    if (win && !win.isDestroyed() && win.webContents.id === ownerId) {
+      win.webContents.send('term:exit', payload)
+    }
+  })
+  terminalManager.on('vm-updated', (vm) => send('vm:config', vm))
+
   manager.on('status', (s) => {
     send('vm:status', s)
     updateTrayMenu()
@@ -473,6 +513,7 @@ if (!gotLock) {
 
   app.on('before-quit', () => {
     isQuitting = true
+    terminalManager.closeAll()
   })
 
   app.whenReady().then(() => {

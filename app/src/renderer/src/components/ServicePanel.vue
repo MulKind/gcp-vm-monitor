@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, reactive, ref, watch, nextTick } from 'vue'
 import type { ServiceOverride } from '@shared/types'
-import { state, vmById, openServiceTab, errMsg, toast } from '../store'
+import { state, vmById, openServiceTab, openTerminalTab, errMsg, toast } from '../store'
 import ServiceIcon from './ServiceIcon.vue'
 import { CATEGORY_LABEL, HEALTH_COLOR, HEALTH_LABEL, SOURCE_LABEL, fmtBytes, fmtDuration, fmtPct } from '../util'
 
@@ -102,6 +102,15 @@ const canControl = computed(() => svc.value && (svc.value.source === 'docker' ||
 
       <div class="actions">
         <button v-if="svc.web && !hideOpen" class="primary sm" @click="openServiceTab(vmId, svc)">↗ 打开后台</button>
+        <button
+          v-if="svc.source === 'docker' && svc.status === 'running' && svc.container?.id"
+          class="sm"
+          :disabled="vm?.kind === 'demo'"
+          :title="vm?.kind === 'demo' ? '演示虚拟机不支持容器终端' : '通过独立 SSH 通道进入容器交互 Shell'"
+          @click="openTerminalTab(vmId, { containerId: svc.container.id, containerName: svc.display_name })"
+        >
+          <span class="mono">&gt;_</span> 进入容器
+        </button>
         <template v-if="canControl">
           <button class="sm" :disabled="!!busy || svc.status === 'running'" @click="act('start')">▶ 启动</button>
           <button class="sm" :disabled="!!busy" @click="act('restart')"><span :class="{ spin: busy === 'restart' }">⟳</span> 重启</button>

@@ -2,15 +2,19 @@ import { describe, it } from 'node:test'
 import assert from 'node:assert/strict'
 import {
   allocateCreditsWaterfall,
+  buildDockerExecCommand,
   buildSafeKeyFilename,
+  clampTerminalSize,
   computeHostFingerprint,
   isSafeHttpUrl,
+  isValidContainerId,
   mergeBillingSecrets,
   mergeVmSecrets,
   redactBilling,
   redactVm,
   sanitizeVmHost,
   selectBillingExportTable,
+  TerminalFlowController,
   verifyOrPinHostKey
 } from '../src/main/coreLogic.ts'
 import type { GcpBillingConfig, VmConfig } from '../src/shared/types.ts'
@@ -177,5 +181,38 @@ describe('Strict billing export table matching & waterfall credit allocation', (
     assert.equal(breakdown[1].used, 20)
     assert.equal(breakdown[1].remaining, 130)
     assert.equal(breakdown[2].remaining, 0)
+  })
+})
+
+describe('Interactive SSH terminal validation and flow control', () => {
+  it('clamps terminal dimensions and ignores zero/invalid sizes', () => {
+    assert.deepEqual(clampTerminalSize(0, 0), { cols: 100, rows: 30 })
+    assert.deepEqual(clampTerminalSize(10, 2), { cols: 20, rows: 5 })
+    assert.deepEqual(clampTerminalSize(999, 999), { cols: 500, rows: 200 })
+    assert.deepEqual(clampTerminalSize(120, 40), { cols: 120, rows: 40 })
+  })
+
+  it('validates hex container IDs and rejects command injection', () => {
+    assert.equal(isValidContainerId('8aae34255309'), true)
+    assert.equal(isValidContainerId('8aae34255309abcdef0123456789abcdef0123456789abcdef0123456789abcd'), true)
+    assert.equal(isValidContainerId('abc; rm -rf /'), false)
+    assert.equal(isValidContainerId('my-container'), false)
+    assert.throws(() => buildDockerExecCommand('8aae34255309; id'), /无效的容器 ID/)
+    const cmd = buildDockerExecCommand('8aae34255309')
+    assert.ok(cmd.includes('exec -it 8aae34255309'))
+    assert.ok(cmd.includes('sudo -n docker'))
+  })
+
+  it('pauses at high-water mark and resumes at low-water mark on ACK', () => {
+    const fc = new TerminalFlowController(100_000, 50_000)
+    assert.equal(fc.onEmit(60_000), false)
+    assert.equal(fc.paused, false)
+    assert.equal(fc.onEmit(45_000), true) // 105_000 >= 100_000 -> pause
+    assert.equal(fc.paused, true)
+    assert.equal(fc.onEmit(10_000), false) // already paused
+    assert.equal(fc.onAck(50_000), false) // 65_000 > 50_000 -> stay paused
+    assert.equal(fc.paused, true)
+    assert.equal(fc.onAck(20_000), true) // 45_000 <= 50_000 -> resume
+    assert.equal(fc.paused, false)
   })
 })

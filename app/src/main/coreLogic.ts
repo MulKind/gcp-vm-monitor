@@ -250,3 +250,65 @@ export function allocateCreditsWaterfall(
 
   return results
 }
+
+// ---------- Interactive SSH Terminal Helpers ----------
+
+export const MAX_TERMINALS_PER_VM = 6
+export const TERM_FLOW_HIGH_WATER = 100 * 1024
+export const TERM_FLOW_LOW_WATER = 50 * 1024
+
+export function clampTerminalSize(cols?: number, rows?: number): { cols: number; rows: number } {
+  const c = typeof cols === 'number' && Number.isFinite(cols) && cols > 0 ? Math.round(cols) : 100
+  const r = typeof rows === 'number' && Number.isFinite(rows) && rows > 0 ? Math.round(rows) : 30
+  return {
+    cols: Math.min(500, Math.max(20, c)),
+    rows: Math.min(200, Math.max(5, r))
+  }
+}
+
+export function isValidContainerId(id: string): boolean {
+  return /^[0-9a-fA-F]{12,64}$/.test(id.trim())
+}
+
+export function buildDockerExecCommand(containerId: string): string {
+  const clean = containerId.trim()
+  if (!isValidContainerId(clean)) {
+    throw new Error('无效的容器 ID（仅允许 12-64 位十六进制字符）')
+  }
+  return `if docker info >/dev/null 2>&1; then D=docker; else D="sudo -n docker"; fi; exec $D exec -it ${clean} sh -c 'command -v bash >/dev/null 2>&1 && exec bash || exec sh'`
+}
+
+/**
+ * ACK-based byte flow controller for SSH terminal output.
+ * Pauses reading from SSH channel once unacked bytes >= highWater,
+ * and resumes once renderer ACKs bring unacked bytes <= lowWater.
+ */
+export class TerminalFlowController {
+  unackedBytes = 0
+  paused = false
+  readonly highWater: number
+  readonly lowWater: number
+
+  constructor(highWater = TERM_FLOW_HIGH_WATER, lowWater = TERM_FLOW_LOW_WATER) {
+    this.highWater = highWater
+    this.lowWater = lowWater
+  }
+
+  onEmit(bytes: number): boolean {
+    if (bytes > 0) this.unackedBytes += bytes
+    if (!this.paused && this.unackedBytes >= this.highWater) {
+      this.paused = true
+      return true
+    }
+    return false
+  }
+
+  onAck(bytes: number): boolean {
+    if (bytes > 0) this.unackedBytes = Math.max(0, this.unackedBytes - bytes)
+    if (this.paused && this.unackedBytes <= this.lowWater) {
+      this.paused = false
+      return true
+    }
+    return false
+  }
+}

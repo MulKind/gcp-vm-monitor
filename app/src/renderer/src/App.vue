@@ -5,6 +5,7 @@ import Overview from './views/Overview.vue'
 import VmDetail from './views/VmDetail.vue'
 import BillingView from './views/BillingView.vue'
 import BrowserTab from './components/BrowserTab.vue'
+import TerminalTab from './components/TerminalTab.vue'
 import ServiceIcon from './components/ServiceIcon.vue'
 import SettingsDialog from './components/SettingsDialog.vue'
 
@@ -55,7 +56,7 @@ function middleClose(e: MouseEvent, id: string): void {
           :key="t.id"
           class="tab"
           :class="{ on: state.activeTab === t.id }"
-          :title="t.title + '\n' + t.url"
+          :title="t.tabType === 'terminal' ? t.title : t.title + '\n' + t.url"
           @click="state.activeTab = t.id"
           @mousedown="middleClose($event, t.id)"
         >
@@ -73,7 +74,10 @@ function middleClose(e: MouseEvent, id: string): void {
         <BillingView v-else-if="state.view === 'billing'" />
         <VmDetail v-else-if="state.selectedVm" :key="state.selectedVm" :vm-id="state.selectedVm" />
       </section>
-      <BrowserTab v-for="t in state.tabs" v-show="state.activeTab === t.id" :key="t.id" :tab="t" :active="state.activeTab === t.id" />
+      <template v-for="t in state.tabs" :key="t.id">
+        <TerminalTab v-if="t.tabType === 'terminal'" v-show="state.activeTab === t.id" :tab="t" :active="state.activeTab === t.id" />
+        <BrowserTab v-else v-show="state.activeTab === t.id" :tab="t" :active="state.activeTab === t.id" />
+      </template>
     </main>
 
     <div class="toasts">

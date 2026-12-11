@@ -311,3 +311,26 @@ export interface GcpBillingSummary {
   }[]
   warnings: string[]
 }
+
+// ---------- Interactive SSH Terminal ----------
+
+export interface TermOpenOptions {
+  cols?: number
+  rows?: number
+  /** Hex Docker container ID to exec into directly via PTY */
+  containerId?: string
+  /** Optional container display name for tab title */
+  containerName?: string
+}
+
+export interface TermOpenResult {
+  termId: string
+  title: string
+}
+
+export interface TermExitEvent {
+  termId: string
+  code?: number | null
+  signal?: string | null
+  reason?: string
+}

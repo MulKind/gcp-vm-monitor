@@ -12,6 +12,9 @@ import type {
   Service,
   ServiceOverride,
   Settings,
+  TermExitEvent,
+  TermOpenOptions,
+  TermOpenResult,
   TopProc,
   VmConfig,
   VmStatus
@@ -41,6 +44,20 @@ const api = {
   pickJson: (): Promise<{ path: string; content: string } | null> => ipcRenderer.invoke('dialog:pickJson'),
   generateKey: (username: string): Promise<GeneratedKey> => ipcRenderer.invoke('key:generate', username),
   openExternal: (url: string): Promise<void> => ipcRenderer.invoke('shell:open', url),
+
+  // Interactive SSH Terminal
+  openTerminal: (vmId: string, opts?: TermOpenOptions): Promise<TermOpenResult> =>
+    ipcRenderer.invoke('term:open', vmId, opts),
+  closeTerminal: (termId: string): Promise<void> => ipcRenderer.invoke('term:close', termId),
+  sendTermInput: (termId: string, data: string): void => ipcRenderer.send('term:input', termId, data),
+  resizeTerminal: (termId: string, cols: number, rows: number): void =>
+    ipcRenderer.send('term:resize', termId, cols, rows),
+  ackTerminal: (termId: string, bytes: number): void => ipcRenderer.send('term:ack', termId, bytes),
+  readClipboard: (): Promise<string> => ipcRenderer.invoke('clipboard:read'),
+  writeClipboard: (text: string): Promise<void> => ipcRenderer.invoke('clipboard:write', text),
+
+  onTermData: (cb: (termId: string, chunk: Uint8Array) => void) => on<[string, Uint8Array]>('term:data', cb),
+  onTermExit: (cb: (ev: TermExitEvent) => void) => on<[TermExitEvent]>('term:exit', cb),
 
   saveBilling: (cfg: GcpBillingConfig): Promise<{ config: GcpBillingConfig; summary: GcpBillingSummary | null }> =>
     ipcRenderer.invoke('billing:save', cfg),

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
 import type { Service, TopProc } from '@shared/types'
-import { state, vmById, goHome, openServiceTab, visibleServices, healthCounts, errMsg, toast } from '../store'
+import { state, vmById, goHome, openServiceTab, openTerminalTab, visibleServices, healthCounts, errMsg, toast } from '../store'
 import {
   CATEGORY_LABEL,
   CONN_COLOR,
@@ -127,6 +127,14 @@ function handleOpen(s: Service): void {
         {{ CONN_LABEL[st?.state || 'disconnected'] }}
       </span>
       <div class="grow" />
+      <button
+        class="primary"
+        :disabled="vm.kind === 'demo'"
+        :title="vm.kind === 'demo' ? '演示虚拟机不支持 SSH 终端' : '通过独立 SSH 连接打开交互式服务器控制台'"
+        @click="openTerminalTab(vmId)"
+      >
+        <span class="mono">&gt;_</span> SSH 终端
+      </button>
       <button v-if="online" @click="openTop">进程 Top</button>
       <button v-if="vm.kind === 'ssh'" @click="installing = true">
         {{ st?.state === 'no-agent' ? '⚡ 一键安装 Agent' : '重装 Agent' }}

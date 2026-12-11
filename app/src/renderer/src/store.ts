@@ -25,6 +25,7 @@ export interface Sample {
 
 export interface Tab {
   id: string
+  tabType: 'browser' | 'terminal'
   vmId: string
   svcId: string | null
   title: string
@@ -32,6 +33,11 @@ export interface Tab {
   partition: string
   kind: string
   wcId?: number
+  /** Active SSH terminal session id when tabType === 'terminal' */
+  termId?: string
+  /** Optional hex Docker container ID for docker exec PTY tabs */
+  containerId?: string
+  containerName?: string
 }
 
 export const state = reactive({
@@ -117,13 +123,14 @@ export function openBilling(): void {
 }
 
 export function openGcpConsoleTab(url: string, title: string): void {
-  const existing = state.tabs.find((t) => t.partition === 'persist:gcp-console' && t.url === url)
+  const existing = state.tabs.find((t) => t.tabType === 'browser' && t.partition === 'persist:gcp-console' && t.url === url)
   if (existing) {
     state.activeTab = existing.id
     return
   }
   const tab: Tab = {
     id: `t${Date.now()}${Math.random().toString(16).slice(2, 6)}`,
+    tabType: 'browser',
     vmId: '',
     svcId: null,
     title,
@@ -135,8 +142,37 @@ export function openGcpConsoleTab(url: string, title: string): void {
   state.activeTab = tab.id
 }
 
+export function openTerminalTab(
+  vmId: string,
+  opts: { containerId?: string; containerName?: string } = {}
+): void {
+  const vm = vmById(vmId)
+  if (!vm) return
+  if (vm.kind === 'demo') {
+    toast('演示虚拟机不支持 SSH 终端，请添加真实 SSH 虚拟机体验', 'info')
+    return
+  }
+  const title = opts.containerId
+    ? `${opts.containerName || opts.containerId.slice(0, 12)} · ${vm.name}`
+    : `SSH · ${vm.name}`
+  const tab: Tab = {
+    id: `term-${Date.now()}${Math.random().toString(16).slice(2, 6)}`,
+    tabType: 'terminal',
+    vmId,
+    svcId: null,
+    title,
+    url: '',
+    partition: '',
+    kind: 'sshd',
+    containerId: opts.containerId,
+    containerName: opts.containerName
+  }
+  state.tabs.push(tab)
+  state.activeTab = tab.id
+}
+
 export async function openServiceTab(vmId: string, svc: Service): Promise<void> {
-  const existing = state.tabs.find((t) => t.vmId === vmId && t.svcId === svc.id)
+  const existing = state.tabs.find((t) => t.tabType === 'browser' && t.vmId === vmId && t.svcId === svc.id)
   if (existing) {
     state.activeTab = existing.id
     return
@@ -146,6 +182,7 @@ export async function openServiceTab(vmId: string, svc: Service): Promise<void> 
     const vm = vmById(vmId)
     const tab: Tab = {
       id: `t${Date.now()}${Math.random().toString(16).slice(2, 6)}`,
+      tabType: 'browser',
       vmId,
       svcId: svc.id,
       title: `${r.title} · ${vm?.name ?? ''}`,
@@ -167,7 +204,14 @@ export function openUrlTab(from: Tab, url: string): void {
   } catch {
     return
   }
-  const tab: Tab = { ...from, id: `t${Date.now()}`, url, title: url.replace(/^https?:\/\//, '').slice(0, 40), wcId: undefined }
+  const tab: Tab = {
+    ...from,
+    id: `t${Date.now()}`,
+    tabType: 'browser',
+    url,
+    title: url.replace(/^https?:\/\//, '').slice(0, 40),
+    wcId: undefined
+  }
   state.tabs.push(tab)
   state.activeTab = tab.id
 }
@@ -175,6 +219,10 @@ export function openUrlTab(from: Tab, url: string): void {
 export function closeTab(id: string): void {
   const i = state.tabs.findIndex((t) => t.id === id)
   if (i < 0) return
+  const tab = state.tabs[i]
+  if (tab.tabType === 'terminal' && tab.termId) {
+    void window.api.closeTerminal(tab.termId)
+  }
   state.tabs.splice(i, 1)
   if (state.activeTab === id) state.activeTab = state.tabs[Math.min(i, state.tabs.length - 1)]?.id || 'home'
 }

@@ -263,6 +263,24 @@ export class SshSession extends EventEmitter {
     })
   }
 
+  openShell(cols: number, rows: number): Promise<ClientChannel> {
+    return new Promise((resolve, reject) => {
+      this.client.shell({ term: 'xterm-256color', cols, rows }, (err, stream) => {
+        if (err) reject(err)
+        else resolve(stream)
+      })
+    })
+  }
+
+  execPty(cmd: string, cols: number, rows: number): Promise<ClientChannel> {
+    return new Promise((resolve, reject) => {
+      this.client.exec(cmd, { pty: { term: 'xterm-256color', cols, rows } }, (err, stream) => {
+        if (err) reject(err)
+        else resolve(stream)
+      })
+    })
+  }
+
   /**
    * Listen on 127.0.0.1:<localPort> and forward every connection to remoteHost:remotePort as seen from the VM.
    * If preferredPort is busy a random free port is used.
