@@ -66,7 +66,7 @@ else
     cat > "${SERVICE_FILE}" <<'EOF'
 [Unit]
 Description=VMMon Server Monitoring and Service Discovery Agent
-Documentation=https://github.com/gcp-vm-monitor
+Documentation=https://github.com/MulKind/vmmon
 After=network.target docker.service
 Wants=network.target
 

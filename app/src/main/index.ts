@@ -166,7 +166,7 @@ function updateTrayMenu(): void {
     ? `💳 剩余赠金: ${bs.currency} ${bs.totalCreditRemaining.toFixed(2)} · 本月净应付: ${bs.currency} ${bs.monthNetCost.toFixed(2)}`
     : null
   tray.setToolTip(
-    `VMMon · GCP 虚拟机监控 (${onlineCount}/${store.vms.length} 在线)` +
+    `VMMon · 云服务器监控 (${onlineCount}/${store.vms.length} 在线)` +
       (bs ? `\n剩余赠金: ${bs.currency} ${bs.totalCreditRemaining.toFixed(2)}` : '')
   )
 

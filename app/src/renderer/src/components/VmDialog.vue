@@ -77,7 +77,7 @@ async function save(): Promise<void> {
         <div class="grid2">
           <div>
             <label>显示名称</label>
-            <input v-model="f.name" placeholder="如：GCP-东京-1" />
+            <input v-model="f.name" placeholder="如：Tokyo-Server-1" />
           </div>
           <div>
             <label>类型</label>
@@ -102,7 +102,7 @@ async function save(): Promise<void> {
           <div class="grid2">
             <div>
               <label>用户名</label>
-              <input v-model.trim="f.username" placeholder="GCP 上的登录用户名" class="mono" />
+              <input v-model.trim="f.username" placeholder="服务器 SSH 登录用户名" class="mono" />
             </div>
             <div>
               <label>认证方式</label>
@@ -133,13 +133,13 @@ async function save(): Promise<void> {
             </div>
             <div v-if="pubKey" class="pub">
               <div class="row" style="margin-bottom: 6px">
-                <b class="grow">请把下面的公钥添加到 GCP</b><button class="sm" @click="copyPub">复制</button>
+                <b class="grow">请把下面的公钥添加到目标服务器或云控制台</b><button class="sm" @click="copyPub">复制</button>
               </div>
               <div class="mono key">{{ pubKey }}</div>
               <ol class="muted">
-                <li>GCP 控制台 → Compute Engine → 元数据 → SSH 密钥 → 添加项（对整个项目生效）</li>
-                <li>或者在 VM 详情 → 修改 → SSH 密钥 中添加（只对这台 VM 生效）</li>
-                <li>保存后等待约 30 秒，GCP 会自动创建用户 <b class="mono">{{ f.username }}</b> 并授予免密 sudo</li>
+                <li>通用 Linux / VPS：追加到目标服务器用户的 <code class="mono">~/.ssh/authorized_keys</code></li>
+                <li>GCP：Compute Engine → 元数据 → SSH 密钥 → 添加项（等待约 30 秒自动生效）</li>
+                <li>AWS / 其他云：在对应实例或密钥管理面板绑定该公钥即可使用用户 <b class="mono">{{ f.username }}</b> 登录</li>
               </ol>
             </div>
           </template>
@@ -150,7 +150,7 @@ async function save(): Promise<void> {
               type="password"
               :placeholder="f.hasPassword ? '已加密保存（留空保持不变）' : ''"
             />
-            <div class="dim" style="font-size: 12px; margin-top: 4px">GCP 默认禁用密码登录，推荐使用密钥</div>
+            <div class="dim" style="font-size: 12px; margin-top: 4px">多数云服务器默认禁用密码登录，推荐使用 SSH 密钥</div>
           </div>
           <div v-else class="dim" style="font-size: 12px">使用 Windows OpenSSH Authentication Agent 中已加载的密钥</div>
 
@@ -181,12 +181,12 @@ async function save(): Promise<void> {
               </div>
             </div>
             <div>
-              <label>GCP 项目（可选）</label>
+              <label>所属项目 / 分组（可选）</label>
               <input v-model="f.gcpProject" />
             </div>
             <div>
-              <label>区域（可选）</label>
-              <input v-model="f.gcpZone" placeholder="asia-northeast1-b" />
+              <label>区域 / 地域（可选）</label>
+              <input v-model="f.gcpZone" placeholder="ap-northeast-1 / asia-northeast1-b" />
             </div>
           </div>
         </template>

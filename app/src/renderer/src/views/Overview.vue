@@ -39,7 +39,7 @@ async function remove(vm: VmConfig): Promise<void> {
 
 async function addDemo(): Promise<void> {
   const n = state.vms.filter((v) => v.kind === 'demo').length + 1
-  const names = ['GCP-东京-1', 'GCP-新加坡', 'GCP-俄勒冈', 'GCP-台湾', 'GCP-法兰克福']
+  const names = ['Tokyo-Server-1', 'Singapore-Prod', 'Oregon-Edge', 'Sydney-Node', 'Frankfurt-DB']
   await window.api.saveVm({
     id: '',
     name: names[(n - 1) % names.length] + (n > names.length ? `-${n}` : ''),
@@ -49,7 +49,7 @@ async function addDemo(): Promise<void> {
     username: 'demo',
     authType: 'key',
     agentPort: 9527,
-    gcpZone: ['asia-northeast1-b', 'asia-southeast1-a', 'us-west1-b', 'asia-east1-c', 'europe-west3-a'][(n - 1) % 5]
+    gcpZone: ['ap-northeast-1', 'ap-southeast-1', 'us-west-1', 'ap-southeast-2', 'eu-central-1'][(n - 1) % 5]
   })
   await refreshVms()
 }
@@ -131,10 +131,10 @@ async function addDemo(): Promise<void> {
 
     <div v-if="!state.vms.length" class="empty card">
       <div class="big">🖥️</div>
-      <h2>还没有虚拟机</h2>
-      <p class="muted">通过 SSH 添加你的 GCP 虚拟机。软件会经过 V2RayN 代理连接，并在 VM 上安装轻量 Agent 来采集指标和发现服务。</p>
+      <h2>还没有服务器</h2>
+      <p class="muted">通过 SSH 添加任意 Linux 云服务器（GCP / AWS / VPS 等）。软件支持经代理连接，在主机上安装轻量 Agent 采集指标与发现服务，并内置浏览器与 SSH 终端。</p>
       <div class="row" style="justify-content: center">
-        <button class="primary" @click="adding = true">＋ 添加虚拟机</button>
+        <button class="primary" @click="adding = true">＋ 添加服务器</button>
         <button @click="addDemo">先用演示数据体验</button>
       </div>
     </div>

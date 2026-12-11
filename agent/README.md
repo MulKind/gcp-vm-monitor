@@ -1,6 +1,6 @@
 # VMMon Agent（服务端监控与服务发现代理）
 
-`vmmon_agent.py` 是 GCP VM Monitor 桌面客户端配套的轻量级 Linux 服务端代理程序。采用 **单文件、零第三方依赖（仅使用 Python 3.7+ 标准库）** 设计，直接读取 `/proc`、`/sys`、`/var/run/docker.sock` 与 `systemd`，为桌面端提供毫秒级响应的系统指标采集、服务自动发现、健康检查、日志查看与启停控制能力。
+`vmmon_agent.py` 是 VMMon 桌面客户端配套的轻量级 Linux 服务端代理程序。采用 **单文件、零第三方依赖（仅使用 Python 3.7+ 标准库）** 设计，直接读取 `/proc`、`/sys`、`/var/run/docker.sock` 与 `systemd`，为桌面端提供毫秒级响应的系统指标采集、服务自动发现、健康检查、日志查看与启停控制能力。
 
 ---
 
@@ -118,7 +118,7 @@ sudo systemctl restart vmmon-agent
 ## 安全说明
 
 1. **仅监听本地回环地址 (`127.0.0.1`)**：
-   Agent 默认只绑定 `127.0.0.1:9527`，**不向公网或局域网暴露任何端口**，无需在 GCP 防火墙或 `ufw`/`iptables` 中开放 9527 端口。桌面客户端完全通过 **SSH 本地端口转发（SSH Tunnel）** 安全访问 Agent。
+   Agent 默认只绑定 `127.0.0.1:9527`，**不向公网或局域网暴露任何端口**，无需在云防火墙或 `ufw`/`iptables` 中开放 9527 端口。桌面客户端完全通过 **SSH 本地端口转发（SSH Tunnel）** 安全访问 Agent。
 2. **Bearer Token 强认证**：
    除 `/api/v1/health` 存活探针外，所有 API 请求均强制校验 `Authorization: Bearer <token>` 请求头（采用 `hmac.compare_digest` 防时序攻击比对），未授权请求一律返回 `401 {"error":"unauthorized"}`。
 3. **最小权限配置文件**：
